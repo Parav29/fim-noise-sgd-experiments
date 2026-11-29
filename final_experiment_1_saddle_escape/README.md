@@ -1,7 +1,7 @@
 # Final Experiment 1 — Noise-assisted escape from a flat stationary region (CIFAR-10)
 
-Figure: `fig_exp1_saddle_escape.png`. Numbers: `summary.json`. Raw data: `raw/E1_smallinit_seed{0,1,2}.json` and `.log`. These are the original training runs (made with the same flags as `run_exp1.sh`).
-Reproduce the figure: `python3 make_figure_exp1.py`. Reproduce the training: `./run_exp1.sh` (writes to `raw_rerun/`, never over the originals; about 20 min per seed on an Apple M4 GPU).
+Paper figures: `../final_paper_outputs/fig1_exp1_cifar_escape_and_PL` and `fig3_exp1_pl_convergence_check` (made by `../final_paper_outputs/make_paper_figures.py`). Raw data: `raw/E1_smallinit_seed{0,1,2}.json` (original runs, with landscapes) and `raw_pl/` (bit-identical reruns that also log ‖∇L‖²). `pl_convergence/` holds the noise-free GD check (`run_gd_from_escape.py`, seed 0, η = 0.01, 2,000 steps).
+Reproduce the training: `./run_exp1.sh` (writes `raw_rerun/`) and `./run_exp1_pl.sh` (writes `raw_pl/`), about 30 min per seed on an Apple M4 GPU. GD check: `python3 pl_convergence/run_gd_from_escape.py --seed 0 --eta 0.01 --steps 2000 --out pl_convergence/gd_seed0_eta0.01.json` (about 95 min).
 
 ## What it shows
 Started next to the stationary point θ = 0 of a realistic network, plain SGD does not leave the uniform-guess plateau in 50 epochs. The paper's FIM-noise SGD (Eq. 1) leaves it at iteration 1,500 on every seed and keeps training. This is the paper's motivating claim (abstract; Contribution 1; Thm 3): gradient information alone stalls in flat degenerate regions, and the injected noise escapes.
@@ -37,7 +37,7 @@ Started next to the stationary point θ = 0 of a realistic network, plain SGD do
 - **Shown:** noise-assisted escape from a flat stationary region in a real network, reproducible across seeds, where SGD stalls within the budget.
 - **Not shown, and not claimed:**
   - **That the starting region is a degenerate saddle of a specific order p.** θ = 0 is stationary (all hidden signals vanish), but p is not measured.
-  - **That the final point lies in a PL or KL region.** The 2D landscape is a random slice and cannot establish PL membership. Final Experiment 2 tests that in a model where it can be certified.
+  - **That the final point lies in a certified PL region.** What is shown (`raw_pl/`, `run_exp1_pl.sh`, clean Fig. 1(b)): the measured ratio ‖∇L‖²/2L (L* = 0) is ≈ 10⁻⁷ on SGD's plateau. For Eq. (1) it is ≥ 0.14 on every seed from n = 3,000 to the end. That is consistent with entering a PL region, but it is not a certificate. Final Experiment 2 certifies membership in a model where it can be certified.
   - **That the FIM scaling specifically is responsible.** At this initialisation 99.96% of coordinates have g² ≪ ρ₂, so Eq. (1)'s noise is effectively uniform here, as the paper itself notes on p.10.
   - **That SGD never escapes.** Only that it does not within 19,500 iterations.
 - **Untested alternative explanation:** the noise may simply grow the small weights back to ordinary size. The weight norm was not logged.

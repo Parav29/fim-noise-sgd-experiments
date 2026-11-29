@@ -71,6 +71,16 @@ def full_train_loss(model, X, Y, bs=5000):
                for i in range(0, len(X), bs)) / len(X)
 
 
+def full_train_grad_sq(model, X, Y, bs=5000):
+    """||grad L(theta)||^2 of the full training loss (mean over all of X)."""
+    model.zero_grad(set_to_none=True)
+    for i in range(0, len(X), bs):
+        (F.cross_entropy(model(X[i:i + bs]), Y[i:i + bs], reduction="sum") / len(X)).backward()
+    g2 = sum((p.grad ** 2).sum() for p in model.parameters()).item()
+    model.zero_grad(set_to_none=True)
+    return g2
+
+
 def random_directions(model, seed):
     """Two random Gaussian directions, filter-normalised (Li et al. 2018); biases get direction 0."""
     g = torch.Generator().manual_seed(seed)
@@ -110,12 +120,12 @@ def train(method, init_state, X, Y, batches, args, device):
     else:
         gen = torch.Generator(device=device).manual_seed(args.seed + 1)
         opt = FIMNoiseSGD(model.parameters(), lr=args.lr, rho1=args.rho1, rho2=args.rho2, generator=gen)
-    batch_loss, eval_iters, eval_loss = [], [], []
+    batch_loss, eval_iters, eval_loss, eval_grad_sq = [], [], [], []
     t0 = time.time()
     for n, idx in enumerate(batches):
         if n % args.eval_every == 0:
-            eval_iters.append(n); eval_loss.append(full_train_loss(model, X, Y))
-            print(f"[{method}] iter {n:6d}  full-train loss {eval_loss[-1]:.4f}  ({time.time() - t0:.0f}s)", flush=True)
+            eval_iters.append(n); eval_loss.append(full_train_loss(model, X, Y)); eval_grad_sq.append(full_train_grad_sq(model, X, Y))
+            print(f"[{method}] iter {n:6d}  full-train loss {eval_loss[-1]:.4f}  |grad|^2 {eval_grad_sq[-1]:.3e}  ({time.time() - t0:.0f}s)", flush=True)
         if args.step == "rm":  # Robbins-Monro: alpha_n = lr*n0/(n0+n), sum alpha = inf, sum alpha^2 < inf (paper Thm 6)
             for g in opt.param_groups:
                 g["lr"] = args.lr * args.rm_n0 / (args.rm_n0 + n)
@@ -124,9 +134,9 @@ def train(method, init_state, X, Y, batches, args, device):
         loss.backward()
         opt.step()
         batch_loss.append(loss.item())
-    eval_iters.append(len(batches)); eval_loss.append(full_train_loss(model, X, Y))
+    eval_iters.append(len(batches)); eval_loss.append(full_train_loss(model, X, Y)); eval_grad_sq.append(full_train_grad_sq(model, X, Y))
     print(f"[{method}] final full-train loss {eval_loss[-1]:.4f}", flush=True)
-    return model, dict(batch_loss=batch_loss, eval_iters=eval_iters, eval_loss=eval_loss)
+    return model, dict(batch_loss=batch_loss, eval_iters=eval_iters, eval_loss=eval_loss, eval_grad_sq=eval_grad_sq)
 
 
 def main():

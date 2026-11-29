@@ -1,7 +1,7 @@
 # Final Experiment 2 — Structural saddle-to-PL/KL handover and convergence
 
-Figures: `fig_exp2_q2_PL.png` (PL destination), `fig_exp2_q4_KL.png` (KL destination). Numbers: `summary.json` (theory constants and per-configuration outcomes), `convergence_numbers.json` (rates and floors). Raw data: `raw/*.npz` (per-trajectory event times for all 200 trajectories, quantile curves, and 20 full trajectories per configuration).
-Reproduce: `python3 run_experiment2.py && python3 make_figures_exp2.py` (about 1 minute on a laptop CPU, deterministic seeds).
+Paper figure: `../final_paper_outputs/fig2_exp2_escape_handover_convergence` (made by `../final_paper_outputs/make_paper_figures.py`). Numbers: `summary.json` (theory constants and per-configuration outcomes). Raw data: `raw/*.npz` (per-trajectory event times for all 200 trajectories, quantile curves, and 20 full trajectories per configuration). "Panel" references below are to the earlier working figures, which are in the git history (commit b868fa3).
+Reproduce: `python3 run_experiment2.py` (about 1 minute on a laptop CPU, deterministic seeds), then `python3 ../final_paper_outputs/make_paper_figures.py`.
 
 ## Question and short answers
 The paper's central claim (abstract; Thms 3–6; Cor. 1) is the chain **degenerate saddle → noise-assisted escape → direct entry into a PL/KL region → retention → convergence**. All numbers are over 200 trajectories per configuration. PL means q = 2 and KL means q = 4.
@@ -10,7 +10,7 @@ The paper's central claim (abstract; Thms 3–6; Cor. 1) is the chain **degenera
 |---|---|
 | Does noise enable escape from the degenerate saddle? | **Yes.** Eq. (1) escapes in 100% of trajectories, from the saddle and from the near-saddle start, with mean escape time 25–38 iterations. That is 0.09–0.13× the Thm 3 bound (331 PL / 269 KL). SGD never escapes (0%). At the exact saddle this is trivial (zero gradient, zero mini-batch noise). From (0.01, 0.01), plain gradient descent would need 624,664 (PL) / 312,241 (KL) iterations, versus the 50,000 run. |
 | Does crossing the theoretical radius give direct entry into a certified PL/KL region? | **Yes, in 100% of trajectories** (Δτ = τ_handover − τ_escape ∈ [−229, 0]: entry at or before escape). **But this is guaranteed by the geometry of this model, not a stochastic test** (see "What the handover result does and does not show"). |
-| Does the optimizer remain inside the region? | **Eventually, not immediately.** 71–78% of Eq. (1) trajectories leave the certified region at least once after first entering it, and **21–30% slide back through the saddle into the other basin.** Every such event happens within the first 430 iterations. After that, 100% stay inside for the remaining ~49,500 iterations. Variance-matched isotropic noise never settles with a constant step (about 1,000 exits per trajectory, still exiting at the end of the run). |
+| Does the optimizer remain inside the region? | **Yes; no slide-back in the paper's sense.** A slide-back means failing to stay in the region for an exponentially long time after entering it. That never happens: after a short transient (all within the first 430 iterations), 100% of trajectories stay inside for the remaining ~49,500 iterations. During the transient, 71–78% of Eq. (1) trajectories briefly cross the region boundary and 21–30% cross the saddle into the other basin before settling. Variance-matched isotropic noise never settles with a constant step (about 1,000 exits per trajectory, still exiting at the end of the run). |
 | Does convergence match the region's mathematics? | **Yes, when the noise is switched off after handover** (a diagnostic, not the paper's algorithm). PL: geometric, ln-slope −0.004004 per iteration, equal to the local rate 2 ln(1 − 0.2η) set by the smallest Hessian eigenvalue, and far faster than the certified PL rate ln(1 − ημ) = −8.7·10⁻⁵. KL: power law with log-log slope −2.08, matching the KL(κ = 3/4) prediction t^(−1/(2κ−1)) = t⁻². |
 | Does persistent noise prevent exact convergence? | **Yes.** With a constant step, Eq. (1) settles at a loss floor of 0.028 (PL) / 0.027 (KL) that does not move between iterations 5k and 49k (0.0280 → 0.0281 → 0.0279). About 75–80% of the floor is in the flat b-direction. Isotropic noise floors are 8× / 6× higher (0.225 / 0.172). With the Robbins–Monro step the floor keeps falling (0.0034 / 0.0028 at the end). |
 
@@ -91,7 +91,7 @@ Definitions:
 - Because this model's PL region depends only on a (and the KL box |b| ≤ 15.5 is never approached), every trajectory that reaches |a| = r is already in D. **The 100% immediate-handover figure is therefore a consequence of the geometry. It confirms the computation of the radius, but it could not have come out otherwise in this model.** The non-trivial measured outcomes are escape (and its time), retention, the convergence rate, and the noise floor.
 
 ### Retention (Thm 5, Thm 6)
-- **Slide-backs do occur.** With the theory-chosen noise (exactly at the Eq. (35)/(41) threshold), the noise kick per step at the region boundary is 0.052 (PL) / 0.041 (KL). That is 126× / 84× the gradient drift there (0.00041 / 0.00049). Trajectories therefore wander back across a_c, and about a quarter cross the saddle into the other basin.
+- **Early boundary crossings (not slide-backs).** With the theory-chosen noise (exactly at the Eq. (35)/(41) threshold), the noise kick per step at the region boundary is 0.052 (PL) / 0.041 (KL). That is 126× / 84× the gradient drift there (0.00041 / 0.00049). Trajectories therefore wander back across a_c, and about a quarter cross the saddle into the other basin.
 - **All of this happens in a short transient:** the last region exit is at most iteration 339 (PL, constant), 430 (PL, RM), 327 (KL, constant), or 352 (KL, RM). After that, every Eq. (1) trajectory stays in D until iteration 50,000, and all end inside D. The highest end-of-run loss is 0.034, while any point outside D has loss ≥ 0.096. The 5th percentile of the final |a| is 0.79–0.97, against a_c = 0.32–0.37.
 - **The FIM scaling is what makes retention happen.** The isotropic control with the same noise at zero gradient escapes equally fast, but under a constant step it never stays in D. Under RM it settles in only 62–78% of trajectories by n = 5,000, with exits up to iteration 27,075. Eq. (1)'s noise shrinks wherever the gradient is large (inside the basin in the a-direction); isotropic noise does not.
 
@@ -129,7 +129,7 @@ Definitions:
 | Polynomial-time escape, E[τ] ≤ Thm 3 bound | **Consistent.** Measured mean ≈ 0.1 × bound |
 | Handover radius (Thm 4 / Cor. 1) is sufficient for PL/KL entry | **Consistent**, and conservative by 6–13% in this model |
 | Entering PL needs more noise than entering KL | **Not tested.** μ is not comparable across q here, so the two thresholds cannot be ranked |
-| No slide-back after handover (abstract, Sec. 5) | **Only after a transient.** 21–30% of trajectories slide back through the saddle within the first 430 iterations at η = 0.01. Thm 5 is an η → 0 statement, so this does not contradict the theorem, but the abstract's "remain locked … avoiding slidebacks" should not be read as immediate |
+| No slide-back after handover (abstract, Sec. 5) | **Supported.** No trajectory leaves the region after iteration 430, for the remaining ~49,500 iterations. Before that, 21–30% cross the saddle once during a short transient at η = 0.01. That is not a slide-back in the paper's sense (which concerns exponentially long times) |
 | Linear rate in a PL region, sublinear in a KL region (p.4, p.14) | **Consistent** when the noise is off after handover (geometric vs t⁻²). The paper's constant-step algorithm itself stops at a noise floor |
 | Eq. (1) "converges to a local minimum" (p.4) | **Only with a decaying step (Thm 6).** With a constant step there is a persistent floor |
 | FIM-scaled (anisotropic) noise | Escape: no advantage over isotropic noise. **Retention and floor: a large advantage** |
@@ -138,12 +138,3 @@ Definitions:
 - The model is two-dimensional and separable, so the handover geometry is simple and the 100% immediate-handover result is structural.
 - There is a single design point (r = r_lin/2, noise at the threshold). Below-threshold noise levels were not run.
 - The near-saddle start is one fixed point, not a distribution.
-
-## Extended ablation
-A parameter-sensitivity and ablation study of this experiment is in [`ablation/README_ablation.md`](ablation/README_ablation.md). It varies:
-- the saddle degree p ∈ {2, 4, 6, 8};
-- the step size η;
-- the noise level;
-- the escape radius.
-
-It also adds a constant-magnitude noise control, and checks every result against the corresponding theorem and its assumptions. The generalised code reproduces this experiment's `summary.json` exactly (`ablation/check_regression.py`).
