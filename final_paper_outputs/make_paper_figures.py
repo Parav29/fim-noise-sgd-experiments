@@ -141,7 +141,16 @@ for row, q in enumerate((2, 4)):
     iqr(ax, x, sc["stat_loss"], C["sgd"], "SGD")
     iqr(ax, x, fc["stat_loss"], C["fim"], "Eq. (1), constant step")
     iqr(ax, x, fr["stat_loss"], C["off"], "Eq. (1), Robbins–Monro step")
-    ax.set(xscale="log", yscale="log", ylim=(1e-3, 0.2))
+    # semi-log: straight line = linear convergence in log-gap. L* = 0 exactly (minima (+-1, 0)), so no gap is 0.
+    # One least-squares line on log(median R-M gap) over the whole post-escape run, n >= median tau_esc to the end.
+    w = G >= med_e
+    fit = np.polyfit(x[w], np.log(fr["stat_loss"][w, 2]), 1)
+    r2 = 1 - np.var(np.log(fr["stat_loss"][w, 2]) - np.polyval(fit, x[w])) / np.var(np.log(fr["stat_loss"][w, 2]))
+    ax.plot(x[w], np.exp(np.polyval(fit, x[w])), color=C["ink"], ls="-.", lw=0.9)
+    ax.text(0.97, 0.55, rf"R–M line fit, $n\geq\tau_{{esc}}$: slope ${fit[0]:.2e}$, $R^2={r2:.2f}$",
+            transform=ax.transAxes, ha="right", va="bottom", fontsize=6.5)
+    print(f"Fig 2 q={q}: R-M semi-log fit n in [{med_e:.0f}, {G[-1]}]: slope {fit[0]:.4e}, intercept {fit[1]:.4f}, R2 {r2:.4f}")
+    ax.set(yscale="log", ylim=(1e-3, 0.2), xlim=(0, x[-1]))
     # (ratio) certified lower bound crosses mu = entering the PL / KL region
     ax = axs[row, 2]
     iqr(ax, x, fc["stat_ratio_lb"], C["fim"], r"certified bound $\psi(\theta_n)$")
@@ -160,8 +169,7 @@ axs[1, 0].set_xlabel("$a$")
 axs[1, 1].set_xlabel("iteration $n+1$"); axs[1, 2].set_xlabel("iteration $n+1$")
 axs[0, 2].set_ylabel(r"$\psi\leq\|\nabla L\|^2/2(L-L^*)$", fontsize=8)
 axs[1, 2].set_ylabel(r"$\psi\leq\|\nabla L\|/(L-L^*)^{3/4}$", fontsize=8)
-axs[0, 1].text(18, 1.3e-3, r"$\tau_h$", ha="right", fontsize=8, color=C["region"])
-axs[0, 1].text(30, 1.3e-3, r"$\tau_{esc}$", ha="left", fontsize=8)
+axs[0, 1].text(900, 0.15, r"$\tau_h$, $\tau_{esc}$ ($n\approx20$)", ha="left", va="top", fontsize=7)
 handles = axs[0, 1].get_legend_handles_labels()[0] + [
     Line2D([], [], color=C["region"], lw=1.0, label=r"boundary of certified region $D$ / handover $\tau_h$"),
     Line2D([], [], color=C["ink"], ls="--", lw=0.9, label=r"median escape $\tau_{esc}$"),
