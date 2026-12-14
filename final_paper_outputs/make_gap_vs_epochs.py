@@ -24,8 +24,8 @@ plt.rcParams.update({
 
 fig, axs = plt.subplots(1, 3, figsize=(7.2, 2.6))
 
-# CIFAR-10: mean over seeds 0-2, band = min-max
-runs = [json.load(open(os.path.join(E1, f"E1_smallinit_seed{s}.json"))) for s in (0, 1, 2)]
+# CIFAR-10: mean over seeds 0-4, band = min-max
+runs = [json.load(open(os.path.join(E1, f"E1_smallinit_seed{s}.json"))) for s in range(5)]
 ipe = runs[0]["sgd"]["eval_iters"][-1] / runs[0]["args"]["epochs"]  # iterations per epoch (390)
 ep = np.array(runs[0]["sgd"]["eval_iters"]) / ipe
 ax = axs[0]

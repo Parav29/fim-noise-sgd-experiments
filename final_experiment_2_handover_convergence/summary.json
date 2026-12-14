@@ -11,13 +11,15 @@
    "r_lin": 0.8408976591025,
    "Kp_prime": 0.47568495688559703,
    "Kp": 1.200002366715372,
-   "Kp1": 0.25245862694358,
+   "Kp1": 0.05946061961069965,
    "opnorm_over_pfact": 0.19999999999999998,
    "dL": 0.1,
    "r": 0.42044882955125,
    "thm4_a": 0.3599985799721769,
-   "thm4_b": 0.014139415751423414,
+   "thm4_loss_positivity": 0.1749998520802892,
    "mu": 0.00871192311062228,
+   "mu_max": 0.009943738139177503,
+   "r_handoff_min": 0.4112827931463261,
    "mu_convention": "R_PL=|g|^2/(2(L-L*))",
    "a_crit": 0.3736749707897828,
    "b_crit": Infinity,
@@ -27,14 +29,15 @@
    "rho1": 0.025701558821118197,
    "rho2": 0.0033180438880893643,
    "rho3": 0.0033180438880893643,
-   "r0_eq31": 0.42044882955124996,
-   "eq35_lhs": 0.15000118335943652,
-   "eq35_rhs": 0.15000118335943657,
+   "r0_eq21": 0.42044882955124996,
+   "noise_ratio_lhs": 0.15000118335943652,
+   "noise_ratio_threshold_eq37_46": 0.13734228073250962,
    "eta": 0.01,
    "c_prime": 0.5,
    "smoothness_ell": 13.265121167995414,
    "thm3_overshoot_K": 0.07170990413866052,
    "thm3_tau_bound": 331.3135494594675,
+   "thm3_tau_bound_at_saddle_variance": 82.82838736486687,
    "n0_rm": 1000,
    "iso_sigma": 7.7459972465638405,
    "gd_escape_iters_from_near_init": 624664,
@@ -66,7 +69,9 @@
      0.10000000000001588,
      0.10000000000001588
     ],
-    "escape_time_vs_thm3_bound": null
+    "escape_time_vs_thm3_bound": null,
+    "overshoot_mean_Zesc2_minus_r2": null,
+    "overshoot_max_Zesc2_minus_r2": null
    },
    "q2_saddle_sgd_rm": {
     "n_trajectories": 200,
@@ -93,7 +98,9 @@
      0.10000000000001588,
      0.10000000000001588
     ],
-    "escape_time_vs_thm3_bound": null
+    "escape_time_vs_thm3_bound": null,
+    "overshoot_mean_Zesc2_minus_r2": null,
+    "overshoot_max_Zesc2_minus_r2": null
    },
    "q2_saddle_fim_const": {
     "n_trajectories": 200,
@@ -153,7 +160,9 @@
      0.029738403038278186,
      0.03189964055362635
     ],
-    "escape_time_vs_thm3_bound": 0.10843202778338235
+    "escape_time_vs_thm3_bound": 0.10843202778338235,
+    "overshoot_mean_Zesc2_minus_r2": 0.012535457371157854,
+    "overshoot_max_Zesc2_minus_r2": 0.033614862244775556
    },
    "q2_saddle_fim_rm": {
     "n_trajectories": 200,
@@ -213,7 +222,9 @@
      0.005206569600232765,
      0.0085936122407251
     ],
-    "escape_time_vs_thm3_bound": 0.11481570875100527
+    "escape_time_vs_thm3_bound": 0.11481570875100527,
+    "overshoot_mean_Zesc2_minus_r2": 0.011524413471282219,
+    "overshoot_max_Zesc2_minus_r2": 0.033878964045110704
    },
    "q2_saddle_iso_const": {
     "n_trajectories": 200,
@@ -273,7 +284,9 @@
      0.2584015628262123,
      0.30375748210568804
     ],
-    "escape_time_vs_thm3_bound": 0.10861312511579718
+    "escape_time_vs_thm3_bound": 0.10861312511579718,
+    "overshoot_mean_Zesc2_minus_r2": 0.04308145542694494,
+    "overshoot_max_Zesc2_minus_r2": 0.2704405928727134
    },
    "q2_saddle_iso_rm": {
     "n_trajectories": 200,
@@ -333,7 +346,9 @@
      0.011056348224080099,
      0.02078813422408529
     ],
-    "escape_time_vs_thm3_bound": 0.11644558474273878
+    "escape_time_vs_thm3_bound": 0.11644558474273878,
+    "overshoot_mean_Zesc2_minus_r2": 0.039549839627536415,
+    "overshoot_max_Zesc2_minus_r2": 0.25044634196207705
    },
    "q2_saddle_fim_const_noiseoff": {
     "n_trajectories": 200,
@@ -387,7 +402,9 @@
      4.4373425918681914e-30,
      4.4373425918681914e-30
     ],
-    "escape_time_vs_thm3_bound": 0.3027947397976038
+    "escape_time_vs_thm3_bound": 0.3027947397976038,
+    "overshoot_mean_Zesc2_minus_r2": 0.00034695810249735226,
+    "overshoot_max_Zesc2_minus_r2": 0.004102226404836595
    },
    "q2_near_sgd_const": {
     "n_trajectories": 200,
@@ -414,7 +431,9 @@
      0.09999999767744383,
      0.09999999767744383
     ],
-    "escape_time_vs_thm3_bound": null
+    "escape_time_vs_thm3_bound": null,
+    "overshoot_mean_Zesc2_minus_r2": null,
+    "overshoot_max_Zesc2_minus_r2": null
    },
    "q2_near_sgd_rm": {
     "n_trajectories": 200,
@@ -441,7 +460,9 @@
      0.0999999979775893,
      0.0999999979775893
     ],
-    "escape_time_vs_thm3_bound": null
+    "escape_time_vs_thm3_bound": null,
+    "overshoot_mean_Zesc2_minus_r2": null,
+    "overshoot_max_Zesc2_minus_r2": null
    },
    "q2_near_fim_const": {
     "n_trajectories": 200,
@@ -501,7 +522,9 @@
      0.029639160737420393,
      0.03126251649735699
     ],
-    "escape_time_vs_thm3_bound": 0.10548919613164129
+    "escape_time_vs_thm3_bound": 0.10548919613164129,
+    "overshoot_mean_Zesc2_minus_r2": 0.014589445025321529,
+    "overshoot_max_Zesc2_minus_r2": 0.034571301670270865
    },
    "q2_near_fim_rm": {
     "n_trajectories": 200,
@@ -561,7 +584,9 @@
      0.004720891495944582,
      0.007408917717245077
     ],
-    "escape_time_vs_thm3_bound": 0.10969970911028619
+    "escape_time_vs_thm3_bound": 0.10969970911028619,
+    "overshoot_mean_Zesc2_minus_r2": 0.013013450976988916,
+    "overshoot_max_Zesc2_minus_r2": 0.034205850968376555
    },
    "q2_near_iso_const": {
     "n_trajectories": 200,
@@ -621,7 +646,9 @@
      0.25362006438699214,
      0.29451038470491514
     ],
-    "escape_time_vs_thm3_bound": 0.11682287085193636
+    "escape_time_vs_thm3_bound": 0.11682287085193636,
+    "overshoot_mean_Zesc2_minus_r2": 0.04797587595236946,
+    "overshoot_max_Zesc2_minus_r2": 0.2988762520944144
    },
    "q2_near_iso_rm": {
     "n_trajectories": 200,
@@ -681,7 +708,9 @@
      0.010529473408954822,
      0.02198253725740799
     ],
-    "escape_time_vs_thm3_bound": 0.12352347215128524
+    "escape_time_vs_thm3_bound": 0.12352347215128524,
+    "overshoot_mean_Zesc2_minus_r2": 0.04517798376981083,
+    "overshoot_max_Zesc2_minus_r2": 0.24560517152201203
    },
    "q2_near_fim_const_noiseoff": {
     "n_trajectories": 200,
@@ -735,7 +764,9 @@
      4.4373425918681914e-30,
      4.4373425918681914e-30
     ],
-    "escape_time_vs_thm3_bound": 0.25451720926468246
+    "escape_time_vs_thm3_bound": 0.25451720926468246,
+    "overshoot_mean_Zesc2_minus_r2": 0.00035069991080360907,
+    "overshoot_max_Zesc2_minus_r2": 0.0037987554454746997
    }
   }
  },
@@ -751,13 +782,15 @@
    "r_lin": 0.673945326055,
    "Kp_prime": 1.1870410669485767,
    "Kp": 2.4000007789053335,
-   "Kp1": 0.4,
+   "Kp1": 0.15970733244419613,
    "opnorm_over_pfact": 0.39999999999999997,
    "dL": 0.1,
    "r": 0.3369726630275,
    "thm4_a": 1.4399990653137513,
-   "thm4_b": 0.010314986580331972,
+   "thm4_loss_positivity": 0.3461829948812609,
    "mu": 0.2398773420210717,
+   "mu_max": 0.2582052779115341,
+   "r_handoff_min": 0.3288032040849338,
    "mu_convention": "R_KL=|g|/(L-L*)^0.75",
    "a_crit": 0.3165013606519112,
    "b_crit": 15.544134217719646,
@@ -767,14 +800,15 @@
    "rho1": 0.024397563843568556,
    "rho2": 0.003467300165528955,
    "rho3": 0.003467300165528955,
-   "r0_eq31": 0.3369726630275,
-   "eq35_lhs": 0.12377987913597398,
-   "eq35_rhs": 0.12377987913597396,
+   "r0_eq21": 0.3369726630275,
+   "noise_ratio_lhs": 0.12377987913597398,
+   "noise_ratio_threshold_eq37_46": 0.11220585975944147,
    "eta": 0.01,
    "c_prime": 0.5,
    "smoothness_ell": 74.62700746736455,
    "thm3_overshoot_K": 0.052853233849600445,
    "thm3_tau_bound": 268.870531525804,
+   "thm3_tau_bound_at_saddle_variance": 67.217632881451,
    "n0_rm": 1000,
    "iso_sigma": 7.036472955564427,
    "gd_escape_iters_from_near_init": 312241,
@@ -806,7 +840,9 @@
      0.10000000000001588,
      0.10000000000001588
     ],
-    "escape_time_vs_thm3_bound": null
+    "escape_time_vs_thm3_bound": null,
+    "overshoot_mean_Zesc2_minus_r2": null,
+    "overshoot_max_Zesc2_minus_r2": null
    },
    "q4_saddle_sgd_rm": {
     "n_trajectories": 200,
@@ -833,7 +869,9 @@
      0.10000000000001588,
      0.10000000000001588
     ],
-    "escape_time_vs_thm3_bound": null
+    "escape_time_vs_thm3_bound": null,
+    "overshoot_mean_Zesc2_minus_r2": null,
+    "overshoot_max_Zesc2_minus_r2": null
    },
    "q4_saddle_fim_const": {
     "n_trajectories": 200,
@@ -893,7 +931,9 @@
      0.02885113747365707,
      0.03086524507603605
     ],
-    "escape_time_vs_thm3_bound": 0.10239128789522216
+    "escape_time_vs_thm3_bound": 0.10239128789522216,
+    "overshoot_mean_Zesc2_minus_r2": 0.012771885735729543,
+    "overshoot_max_Zesc2_minus_r2": 0.0253478034702172
    },
    "q4_saddle_fim_rm": {
     "n_trajectories": 200,
@@ -953,7 +993,9 @@
      0.004328246870276954,
      0.006829155478194519
     ],
-    "escape_time_vs_thm3_bound": 0.10929051924450066
+    "escape_time_vs_thm3_bound": 0.10929051924450066,
+    "overshoot_mean_Zesc2_minus_r2": 0.012467590295990705,
+    "overshoot_max_Zesc2_minus_r2": 0.024790244542284928
    },
    "q4_saddle_iso_const": {
     "n_trajectories": 200,
@@ -1013,7 +1055,9 @@
      0.1994514835241038,
      0.2536674800164522
     ],
-    "escape_time_vs_thm3_bound": 0.09595696431880608
+    "escape_time_vs_thm3_bound": 0.09595696431880608,
+    "overshoot_mean_Zesc2_minus_r2": 0.029547398656173035,
+    "overshoot_max_Zesc2_minus_r2": 0.12795414367655797
    },
    "q4_saddle_iso_rm": {
     "n_trajectories": 200,
@@ -1073,7 +1117,9 @@
      0.0067814101575980204,
      0.014855727930806193
     ],
-    "escape_time_vs_thm3_bound": 0.09950885970347507
+    "escape_time_vs_thm3_bound": 0.09950885970347507,
+    "overshoot_mean_Zesc2_minus_r2": 0.02889571543838851,
+    "overshoot_max_Zesc2_minus_r2": 0.12397505145627635
    },
    "q4_saddle_fim_const_noiseoff": {
     "n_trajectories": 200,
@@ -1127,7 +1173,9 @@
      3.3686070593453736e-09,
      3.3747926342239755e-09
     ],
-    "escape_time_vs_thm3_bound": 0.12318196349763014
+    "escape_time_vs_thm3_bound": 0.12318196349763014,
+    "overshoot_mean_Zesc2_minus_r2": 0.002206825257726225,
+    "overshoot_max_Zesc2_minus_r2": 0.014314106489476092
    },
    "q4_near_sgd_const": {
     "n_trajectories": 200,
@@ -1154,7 +1202,9 @@
      0.09999999453910464,
      0.09999999453910464
     ],
-    "escape_time_vs_thm3_bound": null
+    "escape_time_vs_thm3_bound": null,
+    "overshoot_mean_Zesc2_minus_r2": null,
+    "overshoot_max_Zesc2_minus_r2": null
    },
    "q4_near_sgd_rm": {
     "n_trajectories": 200,
@@ -1181,7 +1231,9 @@
      0.09999999590250482,
      0.09999999590250482
     ],
-    "escape_time_vs_thm3_bound": null
+    "escape_time_vs_thm3_bound": null,
+    "overshoot_mean_Zesc2_minus_r2": null,
+    "overshoot_max_Zesc2_minus_r2": null
    },
    "q4_near_fim_const": {
     "n_trajectories": 200,
@@ -1241,7 +1293,9 @@
      0.02897335967441405,
      0.030749911175277856
     ],
-    "escape_time_vs_thm3_bound": 0.09426470002558683
+    "escape_time_vs_thm3_bound": 0.09426470002558683,
+    "overshoot_mean_Zesc2_minus_r2": 0.012424585975488345,
+    "overshoot_max_Zesc2_minus_r2": 0.025339330893027895
    },
    "q4_near_fim_rm": {
     "n_trajectories": 200,
@@ -1301,7 +1355,9 @@
      0.003943486137596739,
      0.007215712414634081
     ],
-    "escape_time_vs_thm3_bound": 0.0964962573353265
+    "escape_time_vs_thm3_bound": 0.0964962573353265,
+    "overshoot_mean_Zesc2_minus_r2": 0.012390146023666532,
+    "overshoot_max_Zesc2_minus_r2": 0.024913696798752355
    },
    "q4_near_iso_const": {
     "n_trajectories": 200,
@@ -1361,7 +1417,9 @@
      0.20858776465714626,
      0.25151862068805103
     ],
-    "escape_time_vs_thm3_bound": 0.10164743545864226
+    "escape_time_vs_thm3_bound": 0.10164743545864226,
+    "overshoot_mean_Zesc2_minus_r2": 0.026395895476181735,
+    "overshoot_max_Zesc2_minus_r2": 0.1672403117737367
    },
    "q4_near_iso_rm": {
     "n_trajectories": 200,
@@ -1421,7 +1479,9 @@
      0.007365664371560598,
      0.012291089189736168
     ],
-    "escape_time_vs_thm3_bound": 0.10964384915187611
+    "escape_time_vs_thm3_bound": 0.10964384915187611,
+    "overshoot_mean_Zesc2_minus_r2": 0.026524989707253005,
+    "overshoot_max_Zesc2_minus_r2": 0.16172418746321907
    },
    "q4_near_fim_const_noiseoff": {
     "n_trajectories": 200,
@@ -1475,7 +1535,9 @@
      3.368881600630504e-09,
      3.375133321333684e-09
     ],
-    "escape_time_vs_thm3_bound": 0.1270313998569311
+    "escape_time_vs_thm3_bound": 0.1270313998569311,
+    "overshoot_mean_Zesc2_minus_r2": 0.002445072810841803,
+    "overshoot_max_Zesc2_minus_r2": 0.014045155751778365
    }
   }
  }
