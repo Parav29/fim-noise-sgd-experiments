@@ -29,6 +29,13 @@ def save(fig, name):
     plt.close(fig)
 
 
+def save_panel(fig, folder, name, tight=True):
+    """One standalone PNG per panel: figure1/fig1a.png ... figure2/fig2f.png. tight=False for 3D (tight crop clips labels)."""
+    os.makedirs(os.path.join(HERE, folder), exist_ok=True)
+    fig.savefig(os.path.join(HERE, folder, f"{name}.png"), dpi=300, bbox_inches="tight" if tight else None)
+    plt.close(fig)
+
+
 def letter(ax, s, x=-0.14, y=1.04):
     ax.text(x, y, f"({s})", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom")
 
@@ -45,60 +52,93 @@ def iqr(ax, x, st, c, label, ls="-", lw=1.5, alpha=0.18):
 
 
 # =============================================================================== Figure 1: CIFAR-10 escape
-runs = [json.load(open(os.path.join(E1, f"E1_smallinit_seed{s}.json"))) for s in (0, 1, 2)]
-it = np.array(runs[0]["sgd"]["eval_iters"]) / 1000
-fig = plt.figure(figsize=(7.0, 6.4))
-ax1, ax2 = fig.add_subplot(2, 2, 1), fig.add_subplot(2, 2, 2)
+runs = [json.load(open(os.path.join(E1, f"E1_smallinit_seed{s}.json"))) for s in range(5)]
 # (b) uses the gradient-logged rerun (raw_pl/, run_exp1_pl.sh): R_PL = |grad L|^2 / 2(L - L*), L* = 0 (a lower bound
 # on the true L*, so R_PL here is a lower bound on the true ratio)
-pl = [json.load(open(os.path.join(E1, "..", "raw_pl", f"E1_smallinit_seed{s}.json"))) for s in (0, 1, 2)]
-for key, c, lab in (("sgd", C["sgd"], "SGD"), ("fim_noise", C["fim"], "Eq. (1)")):
-    L = np.array([r[key]["eval_loss"] for r in runs])
-    R = np.array([np.array(r[key]["eval_grad_sq"]) / (2 * np.array(r[key]["eval_loss"])) for r in pl])
-    for ax, Y in ((ax1, L), (ax2, R)):
+pl = [json.load(open(os.path.join(E1, "..", "raw_pl", f"E1_smallinit_seed{s}.json"))) for s in range(5)]
+it = np.array(runs[0]["sgd"]["eval_iters"]) / 1000
+XL1 = r"iteration $n$ ($\times 10^3$)"
+CURVES1 = {}
+for key in ("sgd", "fim_noise"):
+    CURVES1[key] = (np.array([r[key]["eval_loss"] for r in runs]),
+                    np.array([np.array(r[key]["eval_grad_sq"]) / (2 * np.array(r[key]["eval_loss"])) for r in pl]))
+MU1 = CURVES1["fim_noise"][1][:, it >= 3].min()  # smallest measured ratio over all seeds from n = 3,000 on
+
+
+def fig1_curves(ax, panel):
+    for key, c, lab in (("sgd", C["sgd"], "SGD"), ("fim_noise", C["fim"], "Eq. (1)")):
+        Y = CURVES1[key][0 if panel == "a" else 1]
         ax.fill_between(it, Y.min(0), Y.max(0), color=c, alpha=0.25, lw=0)
         ax.plot(it, Y.mean(0), color=c, label=lab)
-    if key == "fim_noise":
-        MU = R[:, it >= 3].min()  # smallest measured ratio over all seeds from n = 3,000 on (R >= 0.1 from there, every seed)
-ax1.set(xlabel=r"iteration $n$ ($\times 10^3$)", ylabel=r"training loss $L(\theta_n)$", ylim=(0.85, 2.42))
-ax2.set(xlabel=r"iteration $n$ ($\times 10^3$)", ylabel=r"$R_{PL}=\|\nabla L(\theta_n)\|^2/2(L(\theta_n)-L^*)$", yscale="log")
-ax2.axvline(1.5, color="0.4", ls=":", lw=0.8)
-ax2.hlines(MU, 3, it[-1], color=C["fim"], ls="--", lw=0.8)
-ax2.text(it[-1], MU * 0.8, rf"$\min_{{n\geq 3000}} R_{{PL}}={MU:.2f}$", ha="right", va="top", fontsize=7.5, color="0.3")
-ax2.text(1.75, 3e-6, "escape", fontsize=7.5, color="0.3")
-ax2.text(it[-1] * 0.5, 2e-7, r"SGD: $R_{PL}\sim 10^{-7}$ (flat region)", ha="center", va="bottom", fontsize=7.5, color="0.3")
-ax1.annotate(r"$\ln 10$ (uniform prediction)", xy=(12, np.log(10)), xytext=(9.5, 2.0), fontsize=8, color="0.3",
-             arrowprops=dict(arrowstyle="-", color="0.5", lw=0.6))
-ax1.axvline(1.5, color="0.4", ls=":", lw=0.8)
-ax1.text(1.75, 1.0, "escape\n$n=1{,}500$\n(all seeds)", fontsize=7.5, color="0.3")
-ax1.legend(loc="center right")
-letter(ax1, "a"); letter(ax2, "b")
+    ax.axvline(1.5, color="0.4", ls=":", lw=0.8)
+    if panel == "a":
+        ax.set(xlabel=XL1, ylabel=r"full training loss $L(\theta_n)$ (cross-entropy)", ylim=(0.85, 2.42))
+        ax.annotate(r"$\ln 10$ (uniform prediction)", xy=(12, np.log(10)), xytext=(9.5, 2.0), fontsize=8, color="0.3",
+                    arrowprops=dict(arrowstyle="-", color="0.5", lw=0.6))
+        ax.text(1.75, 1.0, "escape\n$n=1{,}500$\n(all seeds)", fontsize=7.5, color="0.3")
+        ax.legend(loc="upper right", bbox_to_anchor=(1.0, 0.62), fontsize=7.5, title="mean of 5 seeds, band = min–max", title_fontsize=7)
+    else:
+        ax.set(xlabel=XL1, ylabel=r"PL ratio $R_{PL}=\|\nabla L(\theta_n)\|^2/2(L(\theta_n)-L^*)$", yscale="log")
+        ax.hlines(MU1, 3, it[-1], color=C["fim"], ls="--", lw=0.8)
+        ax.text(it[-1], MU1 * 0.8, rf"$\min_{{n\geq 3000}} R_{{PL}}={MU1:.2f}$", ha="right", va="top", fontsize=7.5, color="0.3")
+        ax.text(1.75, 3e-6, "escape", fontsize=7.5, color="0.3")
+        ax.text(it[-1] * 0.5, 2e-7, r"SGD: $R_{PL}\sim 10^{-7}$ (flat region)", ha="center", va="bottom", fontsize=7.5, color="0.3")
+
+
 axis = np.array(runs[0]["axis"])
-A, B = np.meshgrid(axis, axis)
+AG, BG = np.meshgrid(axis, axis)
 cc = len(axis) // 2
 CLIP = 10.0
-for k, (key, title) in enumerate((("sgd", "around final SGD weights"), ("fim_noise", "around final Eq. (1) weights"))):
+
+
+def fig1_landscape(ax, k, standalone=False):
+    key, title = (("sgd", "around final SGD weights"), ("fim_noise", "around final Eq. (1) weights"))[k]
     Z = np.minimum(np.nan_to_num(np.array(runs[0][key]["landscape"], float), nan=CLIP, posinf=CLIP), CLIP)
-    ax = fig.add_subplot(2, 2, 3 + k, projection="3d")
-    ax.plot_surface(A, B, Z, cmap="viridis", vmin=0, vmax=CLIP, lw=0, antialiased=True, rstride=1, cstride=1, alpha=0.95)
+    ax.plot_surface(AG, BG, Z, cmap="viridis", vmin=0, vmax=CLIP, lw=0, antialiased=True, rstride=1, cstride=1, alpha=0.95)
     ax.scatter([0], [0], [Z[cc, cc]], color=C["region"], s=14, depthshade=False)
     ax.set_zlim(0, CLIP)
-    ax.set_xlabel(r"$\alpha$", labelpad=-6); ax.set_ylabel(r"$\beta$", labelpad=-6); ax.set_zlabel("loss", labelpad=-8)
-    ax.set_box_aspect((1, 1, 0.75), zoom=0.92)
+    ax.set_xlabel(r"step $\alpha$ along direction $d_1$", labelpad=-4, fontsize=7.5)
+    ax.set_ylabel(r"step $\beta$ along direction $d_2$", labelpad=-4, fontsize=7.5)
+    ax.set_zlabel(r"loss $L(\theta^*+\alpha d_1+\beta d_2)$" if not standalone else "loss", labelpad=-6, fontsize=7.5)
+    ax.set_box_aspect((1, 1, 0.75), zoom=0.85)
     ax.tick_params(pad=-3, labelsize=7)
     ax.set_xticks([-1, 0, 1]); ax.set_yticks([-1, 0, 1]); ax.set_zticks([0, 5, 10])
     ax.view_init(28, -55)
     for pane in (ax.xaxis.pane, ax.yaxis.pane, ax.zaxis.pane):
         pane.set_alpha(0.0)
-    ax.text2D(0.0, 1.0, f"({'cd'[k]})", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom")
-    ax.text2D(0.12, 1.0, f"{title},  " + rf"$L(\theta^*)={Z[cc, cc]:.3f}$", transform=ax.transAxes, fontsize=8.5, va="bottom")
-fig.subplots_adjust(hspace=0.38, wspace=0.3)
+    if not standalone:
+        ax.text2D(0.0, 1.0, f"({'cd'[k]})", transform=ax.transAxes, fontsize=10, fontweight="bold", va="bottom")
+    ax.text2D(0.0 if standalone else 0.12, 1.0, f"{title},  " + rf"$L(\theta^*)={Z[cc, cc]:.3f}$" +
+              ("\nloss $L(\\theta^*+\\alpha d_1+\\beta d_2)$; red dot = $\\theta^*$ (seed 0)" if standalone else ""),
+              transform=ax.transAxes, fontsize=8.5, va="bottom")
+
+
+fig = plt.figure(figsize=(7.0, 6.6))
+ax1, ax2 = fig.add_subplot(2, 2, 1), fig.add_subplot(2, 2, 2)
+fig1_curves(ax1, "a"); fig1_curves(ax2, "b")
+letter(ax1, "a"); letter(ax2, "b")
+for k in range(2):
+    fig1_landscape(fig.add_subplot(2, 2, 3 + k, projection="3d"), k)
+fig.subplots_adjust(hspace=0.38, wspace=0.32)
 save(fig, "fig1_exp1_cifar_escape_and_PL")
+for p in "ab":
+    f, a = plt.subplots(figsize=(3.6, 3.0))
+    fig1_curves(a, p)
+    if p == "b":
+        a.legend(loc="center right", fontsize=7, title="mean of 5 seeds, band = min–max", title_fontsize=6.5)
+    save_panel(f, "figure1", f"fig1{p}")
+for k in range(2):
+    f = plt.figure(figsize=(4.2, 3.8))
+    fig1_landscape(f.add_axes((0.0, 0.04, 0.8, 0.8), projection="3d"), k, standalone=True)
+    save_panel(f, "figure1", f"fig1{'cd'[k]}", tight=False)
 
 # =============================================================================== Experiment 2 data
 S = json.load(open(os.path.join(E2, "summary.json")))
 ld = lambda n: np.load(os.path.join(E2, "raw", n + ".npz"))
 TAG = {2: "PL ($q=2$)", 4: r"KL ($q=4$, $\kappa=3/4$)"}
+RATIO_LABEL = {2: r"certified PL bound $\psi(\theta_n)\leq\|\nabla L\|^2/2(L-L^*)$",
+               4: r"certified KL bound $\psi(\theta_n)\leq\|\nabla L\|/(L-L^*)^{3/4}$"}
+XL2 = r"iteration $n+1$"
 
 
 def pick(d):
@@ -110,34 +150,38 @@ def pick(d):
     return stay, (int(sw[0]) if len(sw) else None)
 
 
-# =============================================================================== Figure 2: Exp. 2 escape, handover, convergence
-# rows PL / KL; columns: geometry (escape -> D -> minimum), loss (escape + convergence), certified ratio (entering D)
-fig, axs = plt.subplots(2, 3, figsize=(7.0, 4.5), gridspec_kw=dict(width_ratios=[1, 1.1, 1.1]))
-for row, q in enumerate((2, 4)):
+def exp2(q):
     T = S[f"q{q}"]["theory"]
     fc, fr, sc = (ld(f"q{q}_saddle_{x}") for x in ("fim_const", "fim_rm", "sgd_const"))
-    G, x = fc["grid"], fc["grid"] + 1.0
-    med_h, med_e = np.median(fc["t_handover"]), np.median(fc["t_esc"])
-    # (geometry) contour, region D, one Eq. (1) trajectory
-    ax = axs[row, 0]
+    return T, fc, fr, sc, np.median(fc["t_handover"]), np.median(fc["t_esc"])
+
+
+def fig2_geometry(ax, q, legend=False):
+    """Contour of L, certified region D, one Eq. (1) trajectory from the saddle to its handover and a bit after."""
+    T, fc, _, _, med_h, _ = exp2(q)
+    G = fc["grid"]
     aa, bb = np.meshgrid(np.linspace(-1.3, 1.3, 300), np.linspace(-1.0, 1.0, 200))
     ax.contourf(aa, bb, np.log10(loss2(q, aa, bb) + 1e-5), levels=14, cmap="Greys_r", alpha=0.35)
     for s_ in (-1, 1):
         ax.axvspan(s_ * T["a_crit"], s_ * 1.3, color=C["region"], alpha=0.08, lw=0)
-        ax.axvline(s_ * T["a_crit"], color=C["region"], lw=0.9)
+        ax.axvline(s_ * T["a_crit"], color=C["region"], lw=0.9, label=("boundary of certified region $D$" if s_ == 1 else None))
+        ax.text(s_ * 0.5 * (T["a_crit"] + 1.3), -0.9, "$D$", ha="center", va="bottom", fontsize=9, color=C["region"])
     j = pick(fc)[0]
     m = G <= med_h + 400  # escape, handover and the first few hundred iterations in D (later: b-noise fills the plot)
     KA, KB = fc["keep_a"].astype(float)[m, j], fc["keep_b"].astype(float)[m, j]
-    ax.plot(KA, KB, color=C["fim"], lw=0.6, alpha=0.9)
+    ax.plot(KA, KB, color=C["fim"], lw=0.6, alpha=0.9, label="one Eq. (1) trajectory")
     ih = np.searchsorted(G, fc["t_handover"][j])
-    ax.scatter(KA[ih], KB[ih], s=24, facecolor="white", edgecolor=C["region"], lw=1.1, zorder=5)
-    ax.scatter([0], [0], color=C["sgd"], s=20, zorder=6)
-    ax.scatter([-1, 1], [0, 0], color=C["ink"], marker="*", s=40, zorder=6)
-    for s_ in (-1, 1):
-        ax.text(s_ * 0.5 * (T["a_crit"] + 1.3), -0.9, "$D$", ha="center", va="bottom", fontsize=9, color=C["region"])
-    ax.set(xlim=(-1.3, 1.3), ylim=(-1.0, 1.0), ylabel=TAG[q] + "\n\n$b$")
-    # (loss) escape and convergence
-    ax = axs[row, 1]
+    ax.scatter(KA[ih], KB[ih], s=24, facecolor="white", edgecolor=C["region"], lw=1.1, zorder=5, label="handover point")
+    ax.scatter([0], [0], color=C["sgd"], s=20, zorder=6, label="saddle $(0,0)$ = start")
+    ax.scatter([-1, 1], [0, 0], color=C["ink"], marker="*", s=40, zorder=6, label="minima $(\\pm1,0)$")
+    ax.set(xlim=(-1.3, 1.3), ylim=(-1.0, 1.0), xlabel=r"parameter $a$ (tied 4-layer weight)", ylabel=r"parameter $b$")
+    if legend:
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, fontsize=6.5)
+
+
+def fig2_loss(ax, q, legend=False):
+    T, fc, fr, sc, med_h, med_e = exp2(q)
+    G, x = fc["grid"], fc["grid"] + 1.0
     iqr(ax, x, sc["stat_loss"], C["sgd"], "SGD")
     iqr(ax, x, fc["stat_loss"], C["fim"], "Eq. (1), constant step")
     iqr(ax, x, fr["stat_loss"], C["off"], "Eq. (1), Robbins–Monro step")
@@ -146,39 +190,52 @@ for row, q in enumerate((2, 4)):
     w = G >= med_e
     fit = np.polyfit(x[w], np.log(fr["stat_loss"][w, 2]), 1)
     r2 = 1 - np.var(np.log(fr["stat_loss"][w, 2]) - np.polyval(fit, x[w])) / np.var(np.log(fr["stat_loss"][w, 2]))
-    ax.plot(x[w], np.exp(np.polyval(fit, x[w])), color=C["ink"], ls="-.", lw=0.9)
-    ax.text(0.97, 0.55, rf"R–M line fit, $n\geq\tau_{{esc}}$: slope ${fit[0]:.2e}$, $R^2={r2:.2f}$",
-            transform=ax.transAxes, ha="right", va="bottom", fontsize=6.5)
-    print(f"Fig 2 q={q}: R-M semi-log fit n in [{med_e:.0f}, {G[-1]}]: slope {fit[0]:.4e}, intercept {fit[1]:.4f}, R2 {r2:.4f}")
-    ax.set(yscale="log", ylim=(1e-3, 0.2), xlim=(0, x[-1]))
-    # (ratio) certified lower bound crosses mu = entering the PL / KL region
-    ax = axs[row, 2]
-    iqr(ax, x, fc["stat_ratio_lb"], C["fim"], r"certified bound $\psi(\theta_n)$")
-    ax.axhline(T["mu"], color=C["ink"], lw=0.9, ls=":")
+    ax.plot(x[w], np.exp(np.polyval(fit, x[w])), color=C["ink"], ls="-.", lw=0.9, label="log-linear fit to R–M median")
+    ax.text(0.97, 0.78, rf"R–M fit, $n\geq\tau_{{esc}}$: slope ${fit[0]:.2e}$, $R^2={r2:.2f}$",
+            transform=ax.transAxes, ha="right", va="center", fontsize=6.5)
+    if not legend:
+        print(f"Fig 2 q={q}: R-M semi-log fit n in [{med_e:.0f}, {G[-1]}]: slope {fit[0]:.4e}, intercept {fit[1]:.4f}, R2 {r2:.4f}")
+    ax.set(yscale="log", ylim=(1e-3, 0.2), xlim=(0, x[-1]), xlabel=XL2, ylabel=r"loss gap $L(\theta_n)-L^*$  ($L^*=0$)")
+    if legend:
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, fontsize=6.5,
+                  title="median of 200 trajectories, band = interquartile range", title_fontsize=6.5)
+
+
+def fig2_ratio(ax, q, legend=False):
+    T, fc, _, _, med_h, med_e = exp2(q)
+    x = fc["grid"] + 1.0
+    iqr(ax, x, fc["stat_ratio_lb"], C["fim"], r"Eq. (1), constant step: certified bound $\psi(\theta_n)$")
+    ax.axhline(T["mu"], color=C["ink"], lw=0.9, ls=":", label=r"destination constant $\mu$")
     ax.text(4e4, T["mu"] * 0.55, rf"$\mu={T['mu']:.3g}$", fontsize=8, ha="right", va="top")
-    ax.set(xscale="log", yscale="log", ylim=(1e-5, 10))
-    for a_ in axs[row, 1:]:
-        a_.axvline(med_e + 1, color=C["ink"], ls="--", lw=0.8)
-        a_.axvline(med_h + 1, color=C["region"], lw=0.8)
+    ax.axvline(med_e + 1, color=C["ink"], ls="--", lw=0.8, label=r"median escape time $\tau_{esc}$")
+    ax.axvline(med_h + 1, color=C["region"], lw=0.8, label=r"median handover time $\tau_h$")
+    ax.set(xscale="log", yscale="log", ylim=(1e-5, 10), xlabel=XL2 + " (log scale)")
+    ax.set_ylabel(RATIO_LABEL[q] if legend else r"certified bound $\psi(\theta_n)$ on " + ("PL" if q == 2 else "KL") + " ratio", fontsize=7.5)
+    if legend:
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1, fontsize=6.5)
+
+
+# =============================================================================== Figure 2: Exp. 2 escape, handover, convergence
+# rows PL / KL; columns: geometry (escape -> D -> minimum), loss (escape + convergence), certified ratio (entering D).
+# No legend in the combined figure: the caption explains lines and markers; the standalone panels (figure2/) have legends.
+DRAW2 = (fig2_geometry, fig2_loss, fig2_ratio)
+fig, axs = plt.subplots(2, 3, figsize=(7.2, 4.9), gridspec_kw=dict(width_ratios=[1, 1.1, 1.1]))
+for row, q in enumerate((2, 4)):
+    for col, draw in enumerate(DRAW2):
+        draw(axs[row, col], q)
+    axs[row, 0].annotate(TAG[q], xy=(-0.5, 0.5), xycoords="axes fraction", rotation=90, ha="center", va="center", fontsize=10)
 for a_, s in zip(axs.flat, "abcdef"):
     letter(a_, s, x=-0.2)
 axs[0, 0].set_title("escape into region $D$", pad=4)
 axs[0, 1].set_title("loss gap $L(\\theta_n)-L^*$", pad=4)
 axs[0, 2].set_title("PL / KL ratio vs. $\\mu$", pad=4)
-axs[1, 0].set_xlabel("$a$")
-axs[1, 1].set_xlabel("iteration $n+1$"); axs[1, 2].set_xlabel("iteration $n+1$")
-axs[0, 2].set_ylabel(r"$\psi\leq\|\nabla L\|^2/2(L-L^*)$", fontsize=8)
-axs[1, 2].set_ylabel(r"$\psi\leq\|\nabla L\|/(L-L^*)^{3/4}$", fontsize=8)
-axs[0, 1].text(900, 0.15, r"$\tau_h$, $\tau_{esc}$ ($n\approx20$)", ha="left", va="top", fontsize=7)
-handles = axs[0, 1].get_legend_handles_labels()[0] + [
-    Line2D([], [], color=C["region"], lw=1.0, label=r"boundary of certified region $D$ / handover $\tau_h$"),
-    Line2D([], [], color=C["ink"], ls="--", lw=0.9, label=r"median escape $\tau_{esc}$"),
-    Line2D([], [], marker="o", ls="", color=C["sgd"], label="saddle (start)"),
-    Line2D([], [], marker="o", ls="", mfc="white", mec=C["region"], label="handover point"),
-    Line2D([], [], marker="*", ls="", color=C["ink"], ms=8, label="minima $(\\pm1,0)$")]
-fig.legend(handles=handles, loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.07), fontsize=7)
-fig.subplots_adjust(hspace=0.3, wspace=0.42)
+fig.subplots_adjust(hspace=0.5, wspace=0.55)
 save(fig, "fig2_exp2_escape_handover_convergence")
+for k, (q, draw) in enumerate([(q, d) for q in (2, 4) for d in DRAW2]):
+    f, a = plt.subplots(figsize=(3.6, 3.6))
+    draw(a, q, legend=True)
+    a.set_title(f"{TAG[q]}: " + ("escape into region $D$", "loss gap", "PL / KL ratio vs. $\\mu$")[k % 3], fontsize=9)
+    save_panel(f, "figure2", f"fig2{'abcdef'[k]}")
 
 # =============================================================================== Figure 3: Exp. 1 PL-convergence check
 # noise-free full-batch GD from the Eq. (1) iterate n = 3,000 (seed 0); PL bound uses mu = smallest R_PL in the stable phase

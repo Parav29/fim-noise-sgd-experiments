@@ -42,17 +42,20 @@ The paper's central claim (abstract; Thms 3–6; Cor. 1) is the chain **degenera
 | Mixed 4th derivatives ∂⁴L/∂a^k∂b^(4−k) at 0 | all 0 (so L_p = 0) | all 0 |
 | Hessian at saddle / at minimum | diag(0, 0.2) / diag(3.2, 0.2) | diag(0, 0.2) / diag(0, 0.2) (singular ⇒ not PL, KL only) |
 | Linearisation radius r_lin (remainder ≤ ½ leading term) | 0.841 | 0.674 |
-| K′_p, K_p (Eq. 31 with L_p = C₀ = 0), K_{p+1} | 0.476, 1.200, 0.252 | 1.187, 2.400, 0.400 |
+| K′_p, K_p (below eq. 33, L_p = C₀ = 0), K_{p+1} (loss remainder ≤ K_{p+1}\|a\|⁵) | 0.476, 1.200, 0.060 | 1.187, 2.400, 0.160 |
 | **Design radius r = r_lin/2** | **0.420** | **0.337** |
-| Thm 4 constants a, b at r (R(r₀) = 1) | 0.360, 0.0141 | 1.440, 0.0103 |
-| Destination constant μ from Thm 4 / Cor. 1 at r | **0.00871** (R_PL convention) | **0.240** (R_KL, κ = 3/4) |
+| Thm 4 constant a at r (R(r₀) = 1); loss-decrease positivity \|µ_deg\|/p! − K_{p+1}r | 0.360; 0.175 > 0 | 1.440; 0.346 > 0 |
+| Largest μ allowed at r: Thm 4 eq. (36) r⁶a/(2ΔL) / Cor. 1 r³√a/ΔL^κ | 0.00994 | 0.258 |
+| Destination constant μ used (fixed, below that maximum) | **0.00871** (R_PL convention) | **0.240** (R_KL, κ = 3/4) |
+| **Handoff radius lower bound at that μ**: eq. (43) (2µΔL/a)^{1/6} / eq. (45) µ^{1/3}ΔL^{κ/3}/a^{1/6} | **0.411** ≤ r | **0.329** ≤ r |
 | Certified region D | \|a\| ≥ a_c = 0.374 (any b) | \|a\| ≥ a_c = 0.317, \|b\| ≤ 15.5 |
 | Exact radius along b = 0 | 0.374 | 0.299 |
 | Analytic inf of ratio on D / numerical grid inf | 0.00871 / 0.00871 | 0.240 / 0.284 |
-| ρ₃ = max g_a² on \|a\| ≤ r; ρ₂ = ρ₃; ρ₁ from Eq. (31) at r₀ = r | 0.00332, 0.00332, 0.0257 | 0.00347, 0.00347, 0.0244 |
-| Eq. (35)/(41): η(ρ₁/(ρ₂+ρ₃))² vs threshold | 0.150 = 0.150 (at threshold) | 0.124 = 0.124 |
+| ρ₃ = max g_a² on \|a\| ≤ r; ρ₂ = ρ₃; ρ₁ from eq. (21) with equality at r | 0.00332, 0.00332, 0.0257 | 0.00347, 0.00347, 0.0244 |
+| eq. (37) / eq. (46): η(ρ₁/(ρ₂+ρ₃))² vs threshold at the µ used | 0.150 ≥ 0.137 | 0.124 ≥ 0.112 |
 | Smoothness ℓ on \|a\| ≤ 1.2; η ≤ 1/ℓ | 13.3; 0.01 ≤ 0.075 | 74.6; 0.01 ≤ 0.0134 |
 | Thm 3 escape bound E[τ] (c′ = ½, N = 0) | 331 iterations | 269 iterations |
+| Same bound with the noise variance at the saddle, (ρ₁/ρ₂)² (Eq. 1 at g = 0 and isotropic σ²) | 83 iterations | 67 iterations |
 | Exact GD escape time from (0.01, 0.01) | 624,664 | 312,241 |
 
 **Certified regions (derivation used in `ratio_lower_bound`).** Write A = (a⁴ − 1)^q and B = b².
@@ -91,7 +94,7 @@ Definitions:
 - Because this model's PL region depends only on a (and the KL box |b| ≤ 15.5 is never approached), every trajectory that reaches |a| = r is already in D. **The 100% immediate-handover figure is therefore a consequence of the geometry. It confirms the computation of the radius, but it could not have come out otherwise in this model.** The non-trivial measured outcomes are escape (and its time), retention, the convergence rate, and the noise floor.
 
 ### Retention (Thm 5, Thm 6)
-- **Early boundary crossings (not slide-backs).** With the theory-chosen noise (exactly at the Eq. (35)/(41) threshold), the noise kick per step at the region boundary is 0.052 (PL) / 0.041 (KL). That is 126× / 84× the gradient drift there (0.00041 / 0.00049). Trajectories therefore wander back across a_c, and about a quarter cross the saddle into the other basin.
+- **Early boundary crossings (not slide-backs).** With the theory-chosen noise (eq. (21) with equality at r; 9–10% above the eq. (37)/(46) threshold at the µ used), the noise kick per step at the region boundary is 0.052 (PL) / 0.041 (KL). That is 126× / 84× the gradient drift there (0.00041 / 0.00049). Trajectories therefore wander back across a_c, and about a quarter cross the saddle into the other basin.
 - **All of this happens in a short transient:** the last region exit is at most iteration 339 (PL, constant), 430 (PL, RM), 327 (KL, constant), or 352 (KL, RM). After that, every Eq. (1) trajectory stays in D until iteration 50,000, and all end inside D. The highest end-of-run loss is 0.034, while any point outside D has loss ≥ 0.096. The 5th percentile of the final |a| is 0.79–0.97, against a_c = 0.32–0.37.
 - **The FIM scaling is what makes retention happen.** The isotropic control with the same noise at zero gradient escapes equally fast, but under a constant step it never stays in D. Under RM it settles in only 62–78% of trajectories by n = 5,000, with exits up to iteration 27,075. Eq. (1)'s noise shrinks wherever the gradient is large (inside the basin in the a-direction); isotropic noise does not.
 
@@ -112,7 +115,7 @@ Definitions:
    - r = r_lin/2;
    - c′ = ½;
    - ρ₂ = ρ₃ (noise halves where g_a² = ρ₃);
-   - ρ₁ is set so that Eq. (31)'s radius equals r exactly (the Eq. (35)/(41) threshold);
+   - ρ₁ is set so that eq. (21) holds with equality at r (η(ρ₁/(ρ₂+ρ₃))² = 0.150 / 0.124, above the eq. (37)/(46) thresholds 0.137 / 0.112);
    - η = 0.01, which satisfies η ≤ 1/ℓ on |a| ≤ 1.2;
    - n₀ = 1,000 ≥ the Thm 3 bound.
 

@@ -4,8 +4,8 @@ Model : tied 4-layer deep linear network f_{a,b}(x) = (a^4 x, b x) (identity act
 Data  : 4096 inputs x ~ Uniform{-1,+1}.
 Loss  : per-sample l = 0.1[(f_1 - y_1)^q + (f_2 - y_2)^2]  =>  L_q(a,b) = 0.1[(a^4-1)^q + b^2]  (x^2 = x^4 = 1).
         q = 2: PL destination;  q = 4: KL destination with exponent kappa = 3/4.
-All theory constants are computed from the paper's formulas (Lemma 2 / Eq. 31, Thm 3, Thm 4, Cor. 1, Eq. 35/41)
-and checked before any training.  Run:  python3 run_experiment2.py   (about 2-4 min on a laptop CPU)
+All theory constants are computed from the paper's formulas (Lemma 2 / eqs. 21, 33; Thm 3 / eq. 35; Thm 4 / eqs. 36, 37,
+43; Cor. 1 / eqs. 45, 46; numbering of the Dec 2026 draft) and checked before any training.  Run:  python3 run_experiment2.py   (about 2-4 min on a laptop CPU)
 """
 import json, math, os
 import numpy as np
@@ -16,6 +16,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(HERE, "raw")
 ETA, CPRIME, N_ITER, N_TRAJ, N0_RM, P, KAPPA = 0.01, 0.5, 50_000, 200, 1000, 4, 0.75
 INITS = {"saddle": (0.0, 0.0), "near": (0.01, 0.01)}
+# Destination constants used (fixed in the first run; below the corrected Thm 4 / Cor. 1 maxima 0.00994 / 0.258).
+MU_USED = {2: 0.00871192311062228, 4: 0.2398773420210717}
 N_KEEP = 20  # trajectories stored in full (at grid resolution) for the landscape/contour panels
 
 
@@ -68,27 +70,33 @@ def theory(q):
     r_lin = float(ag[np.argmax(bad)] if bad.any() else ag[-1])
     m = ag <= r_lin
     Kp_prime = float(np.max(Rp[m] / ag[m] ** P))      # |R_p| <= K'_p |Z|^p on |Z| <= r_lin
-    Kp = lead + Kp_prime * r_lin                      # Eq. (31) with L_p = 0, C_0 = 0
-    Kp1 = float(np.max(np.abs(loss(q, ag[m], 0) - 0.1 - mu_deg / 24 * ag[m] ** P) / ag[m] ** P))
-    opnorm = abs(mu_deg) / math.factorial(P)          # ||grad^p L|| / p!  (only the a^4 component)
+    Kp = lead + Kp_prime * r_lin                      # K_p below eq. (33) with L_p = 0, C_0 = 0
+    # loss remainder |R_{p+1}| <= K_{p+1} |a|^{p+1} on |a| <= r_lin (symbolic division avoids float cancellation)
+    Rp1 = sp.cancel((Ls.subs({A: T, B: 0}) - Ls.subs({A: 0, B: 0}) - du[P - 1] / sp.factorial(P) * T ** P) / T ** (P + 1))
+    Kp1 = float(np.max(np.abs(sp.lambdify(T, Rp1, "numpy")(ag[m]))))
+    opnorm = abs(mu_deg) / math.factorial(P)          # |mu_deg| / p!
     dL = 0.1                                          # Delta L = L(theta_deg) - L*
 
     r = r_lin / 2                                     # design choice: handover/escape radius = r_lin/2
-    a_c4 = (lead - Kp_prime * r) ** 2                 # Thm 4 constant 'a' with R(r0)=1
-    b_c4 = r ** P * (opnorm + Kp1)                    # Thm 4 constant 'b'
-    if q == 2:   # Thm 4 (convention |grad|^2 >= mu_T4 (L-L*)): r^{2(p-1)} a >= mu_T4 (dL + b)
-        mu_T4 = r ** (2 * (P - 1)) * a_c4 / (dL + b_c4)
-        mu = mu_T4 / 2                                # R_PL convention |grad|^2 >= 2 mu (L-L*)
+    a_c4 = (lead - Kp_prime * r) ** 2                 # Thm 4 constant 'a' with L_p = 0, R(r0) = 1
+    pos_loss = opnorm - Kp1 * r                       # Thm 4 second positivity condition (strict loss decrease)
+    assert lead - Kp_prime * r > 0 and pos_loss > 0, (lead - Kp_prime * r, pos_loss)
+    mu = MU_USED[q]
+    if q == 2:   # Thm 4: r^{2(p-1)} a >= 2 mu dL  (eq. 43), convention |grad|^2 >= 2 mu (L-L*)
+        mu_max = r ** (2 * (P - 1)) * a_c4 / (2 * dL)                          # eq. (36) at r0 = r
+        r_handoff = (2 * mu * dL / a_c4) ** (1 / (2 * (P - 1)))                # eq. (43)
         a_crit = (mu / 3.2) ** (1 / 6)                # exact certified boundary
         b_crit = math.inf                             # PL bound holds for every b
         exact_r_b0 = a_crit
-        rhs35 = 2 * Kp / CPRIME * (mu_T4 * (dL + b_c4) / a_c4) ** (P / (2 * (P - 1)))      # Eq. (35)
-    else:        # Cor. 1: r^{p-1} sqrt(a) >= mu (dL + b)^kappa
-        mu = r ** (P - 1) * math.sqrt(a_c4) / (dL + b_c4) ** KAPPA
+        rhs_noise = 2 * Kp / CPRIME * (2 * mu * dL / a_c4) ** (P / (2 * (P - 1)))   # eq. (37)
+    else:        # Cor. 1: r^{p-1} sqrt(a) >= mu dL^kappa
+        mu_max = r ** (P - 1) * math.sqrt(a_c4) / dL ** KAPPA
+        r_handoff = mu ** (1 / (P - 1)) * dL ** (KAPPA / (P - 1)) / a_c4 ** (1 / (2 * (P - 1)))  # eq. (45)
         a_crit = (mu ** 2 * 0.1 ** 1.5 * math.sqrt(2) / 2.56) ** (1 / 6)
         b_crit = 0.04 / (2.56 * a_crit ** 6)          # largest |b| keeping the a-term binding
         exact_r_b0 = (mu * 0.1 ** KAPPA / 1.6) ** (1 / 3)
-        rhs35 = 2 * Kp / CPRIME * mu ** (P / (P - 1)) * (dL + b_c4) ** (KAPPA * P / (P - 1)) / a_c4 ** (P / (2 * (P - 1)))  # Eq. (41)
+        rhs_noise = 2 * Kp / CPRIME * mu ** (P / (P - 1)) * dL ** (KAPPA * P / (P - 1)) / a_c4 ** (P / (2 * (P - 1)))  # eq. (46)
+    assert mu <= mu_max and r_handoff <= r, (mu, mu_max, r_handoff, r)
     inf_bound = float(ratio_lower_bound(q, np.array(a_crit), np.array(0.0 if q == 2 else b_crit)))
     # independent numerical check of the certified region: exact ratio on a dense grid inside D
     ga_ = np.concatenate([-np.geomspace(a_crit, 1.6, 801), np.geomspace(a_crit, 1.6, 801)])
@@ -102,10 +110,10 @@ def theory(q):
 
     rho3 = float(np.max(grad(q, np.linspace(0, r, 100_001), 0.0)[0] ** 2))  # g_a^2 <= rho3 on |Z| <= r
     rho2 = rho3                                       # design choice: noise halves where g^2 = rho3
-    rho1 = (rho2 + rho3) * math.sqrt(2 * Kp * r ** P / (ETA * CPRIME))  # Eq. (31) radius = r exactly
+    rho1 = (rho2 + rho3) * math.sqrt(2 * Kp * r ** P / (ETA * CPRIME))  # eq. (21) holds with equality at r
     r0 = (ETA * CPRIME * rho1 ** 2 / (2 * Kp * (rho2 + rho3) ** 2)) ** (1 / P)
-    lhs35 = ETA * (rho1 / (rho2 + rho3)) ** 2
-    assert abs(r0 - r) < 1e-12 and r0 <= r_lin and abs(lhs35 / rhs35 - 1) < 1e-9
+    lhs_noise = ETA * (rho1 / (rho2 + rho3)) ** 2
+    assert abs(r0 - r) < 1e-12 and r0 <= r_lin and lhs_noise >= rhs_noise
 
     aa = np.linspace(-1.2, 1.2, 240_001)              # smoothness: eta <= 1/ell on |a| <= 1.2
     h = aa[1] - aa[0]
@@ -115,6 +123,9 @@ def theory(q):
     K_over = (r + step_max) ** 2 - r ** 2             # overshoot constant K in Thm 3
     tau_bound = 1 / (1 - CPRIME) * ((rho2 + rho3) / (ETA * rho1)) ** 2 * (r ** 2 + K_over)  # Thm 3, N=0
     assert N0_RM >= tau_bound
+    # Thm 3 evaluated with the noise variance each algorithm actually has at the saddle (g = 0): (rho1/rho2)^2 for both
+    # Eq. (1) and the isotropic control (sigma = rho1/rho2). Same c, r, K: a tighter, noise-specific version of the bound.
+    tau_bound_at_saddle_var = 1 / (1 - CPRIME) * (rho2 / (ETA * rho1)) ** 2 * (r ** 2 + K_over)
 
     a0 = INITS["near"][0]                             # deterministic GD escape time from the near-saddle init
     x, n = a0, 0
@@ -123,11 +134,12 @@ def theory(q):
     return dict(q=q, p=P, mu_deg=mu_deg, lead=lead, hessian_at_saddle=str(hess0.tolist()),
                 hessian_at_min=str(hess1.tolist()), stationary_points=str([(s[A], s[B]) for s in stat]),
                 r_lin=r_lin, Kp_prime=Kp_prime, Kp=Kp, Kp1=Kp1, opnorm_over_pfact=opnorm, dL=dL,
-                r=r, thm4_a=a_c4, thm4_b=b_c4, mu=mu, mu_convention=("R_PL=|g|^2/(2(L-L*))" if q == 2 else
+                r=r, thm4_a=a_c4, thm4_loss_positivity=pos_loss, mu=mu, mu_max=mu_max, r_handoff_min=r_handoff, mu_convention=("R_PL=|g|^2/(2(L-L*))" if q == 2 else
                 "R_KL=|g|/(L-L*)^0.75"), a_crit=a_crit, b_crit=b_crit, exact_radius_along_b0=exact_r_b0,
                 certified_inf_bound=inf_bound, grid_inf_ratio_in_D=grid_inf, rho1=rho1, rho2=rho2, rho3=rho3,
-                r0_eq31=r0, eq35_lhs=lhs35, eq35_rhs=rhs35, eta=ETA, c_prime=CPRIME, smoothness_ell=ell,
-                thm3_overshoot_K=K_over, thm3_tau_bound=tau_bound, n0_rm=N0_RM, iso_sigma=rho1 / rho2,
+                r0_eq21=r0, noise_ratio_lhs=lhs_noise, noise_ratio_threshold_eq37_46=rhs_noise, eta=ETA, c_prime=CPRIME, smoothness_ell=ell,
+                thm3_overshoot_K=K_over, thm3_tau_bound=tau_bound,
+                thm3_tau_bound_at_saddle_variance=tau_bound_at_saddle_var, n0_rm=N0_RM, iso_sigma=rho1 / rho2,
                 gd_escape_iters_from_near_init=(n if abs(x) >= r else None))
 
 
@@ -173,7 +185,7 @@ def simulate(q, th, init, noise, step, noise_off_after_handover=False, seed=0):
     keep_a = np.zeros((len(G), N_KEEP), np.float32)
     keep_b = np.zeros((len(G), N_KEEP), np.float32)
     post = np.full((S, len(G)), np.nan, np.float32)   # L at n - tau_handover = G[k]
-    t_esc = np.full(S, -1); t_h = np.full(S, -1); t_div = np.full(S, -1)
+    t_esc = np.full(S, -1); a_esc = np.full(S, np.nan); t_h = np.full(S, -1); t_div = np.full(S, -1)
     inD_at_esc = np.zeros(S, bool); sign_h = np.zeros(S)
     exits = np.zeros(S, int); last_exit = np.full(S, -1); reentry = np.zeros(S, int); switches = np.zeros(S, int)
     alive = np.ones(S, bool)
@@ -184,7 +196,7 @@ def simulate(q, th, init, noise, step, noise_off_after_handover=False, seed=0):
         inD = (absa >= ac) & (np.abs(b) <= bc) & alive
         sticky = (absa < r) & alive
         new_e = (t_esc < 0) & ~sticky & alive
-        t_esc[new_e] = n; inD_at_esc[new_e] = inD[new_e]
+        t_esc[new_e] = n; a_esc[new_e] = a[new_e]; inD_at_esc[new_e] = inD[new_e]
         new_h = (t_h < 0) & inD
         t_h[new_h] = n; sign_h[new_h] = np.sign(a[new_h])
         after_h = (t_h >= 0) & (t_h < n) & alive
@@ -243,7 +255,7 @@ def simulate(q, th, init, noise, step, noise_off_after_handover=False, seed=0):
         warnings.simplefilter("ignore", RuntimeWarning)
         post_stats = np.concatenate([np.nanpercentile(post, Q, axis=0).T, np.nanmean(post, 0)[:, None]], 1)
     post_count = np.isfinite(post).sum(0)
-    per = dict(t_esc=t_esc, t_handover=t_h, in_region_at_escape=inD_at_esc, region_exits=exits,
+    per = dict(t_esc=t_esc, a_esc=a_esc, t_handover=t_h, in_region_at_escape=inD_at_esc, region_exits=exits,
                last_region_exit=last_exit, saddle_reentries=reentry, basin_switches=switches, t_diverged=t_div,
                tail_mean_loss=np.where(alive, tail / max(tail_n, 1), np.nan), sign_at_handover=sign_h)
     return dict(grid=G, quantiles=np.array(Q), post_grid=G, post_stats=post_stats, post_count=post_count,
@@ -269,7 +281,9 @@ def summarize(sim, th, step):
                 t_handover_pct=q(t_h[ho]), delta_tau_pct=q(dtau), delta_tau_min_max=(None if len(dtau) == 0 else [int(dtau.min()), int(dtau.max())]),
                 region_exits_pct=q(sim["region_exits"][ho]), last_exit_pct=q(sim["last_region_exit"][sim["last_region_exit"] >= 0]),
                 tail_mean_loss_pct=q(sim["tail_mean_loss"][np.isfinite(sim["tail_mean_loss"])]),
-                escape_time_vs_thm3_bound=(None if not esc.any() else float(t_e[esc].mean() / th["thm3_tau_bound"])))
+                escape_time_vs_thm3_bound=(None if not esc.any() else float(t_e[esc].mean() / th["thm3_tau_bound"])),
+                overshoot_mean_Zesc2_minus_r2=(None if not esc.any() else float(np.mean(sim["a_esc"][esc] ** 2) - th["r"] ** 2)),
+                overshoot_max_Zesc2_minus_r2=(None if not esc.any() else float(np.max(sim["a_esc"][esc] ** 2) - th["r"] ** 2)))
 
 
 def main():
